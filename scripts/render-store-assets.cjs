@@ -197,110 +197,131 @@ function buildCoverHtml() {
     .bg {
       position: absolute; inset: 0;
       background:
-        radial-gradient(circle at 78% 48%, rgba(180, 83, 9, 0.22) 0%, rgba(217, 119, 6, 0.08) 36%, transparent 66%),
-        radial-gradient(circle at 14% 14%, rgba(255, 255, 255, 0.80) 0%, transparent 48%),
-        linear-gradient(135deg, #FFFDF7 0%, #F5E9D3 54%, #E8D5B7 100%);
+        radial-gradient(circle at 82% 48%, rgba(217, 119, 6, 0.24) 0%, rgba(180, 83, 9, 0.08) 42%, transparent 70%),
+        radial-gradient(circle at 12% 16%, rgba(255, 255, 255, 0.92) 0%, transparent 50%),
+        linear-gradient(135deg, #FFFDF8 0%, #F8EBD4 52%, #EAD2AE 100%);
     }
-    .bg-svg { position: absolute; inset: 0; width: 1200px; height: 800px; }
-    .left { position: absolute; left: 68px; top: 118px; width: 650px; z-index: 4; }
-    .eyebrow { display: flex; align-items: center; gap: 20px; margin-bottom: 28px; }
+    .grid-bg {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(120, 72, 24, 0.055) 1.5px, transparent 1.5px),
+        linear-gradient(90deg, rgba(120, 72, 24, 0.055) 1.5px, transparent 1.5px);
+      background-size: 48px 48px;
+    }
+    .left {
+      position: absolute; left: 72px; top: 82px; width: 540px; z-index: 4;
+      display: flex; flex-direction: column;
+    }
+    .brand-row {
+      display: flex; align-items: center; gap: 20px; margin-bottom: 34px;
+    }
     .logo {
-      width: 86px; height: 86px; border-radius: 50%;
-      box-shadow: 0 12px 28px rgba(45, 33, 20, 0.24);
-      border: 2.5px solid rgba(255, 255, 255, 0.94);
+      width: 96px; height: 96px; border-radius: 50%;
+      box-shadow: 0 14px 30px rgba(45, 33, 20, 0.22);
+      border: 3px solid #FFFFFF;
     }
-    .pill {
-      padding: 11px 26px; border-radius: 999px;
-      background: rgba(45, 33, 20, 0.08);
-      border: 1.5px solid rgba(45, 33, 20, 0.16);
-      color: #2D2114; font-size: 26px; font-weight: 800; letter-spacing: 0.6px;
+    .tag-chip {
+      padding: 10px 24px; border-radius: 999px;
+      background: #1F160E; color: #FDE68A;
+      font-size: 28px; font-weight: 800; letter-spacing: 1px;
     }
-    .title {
-      font-family: 'SmileySans', 'Microsoft YaHei UI', sans-serif;
-      font-size: 132px; line-height: 1.04; color: #1E150C;
-      letter-spacing: 3px; text-shadow: 0 6px 18px rgba(45, 33, 20, 0.08);
-      margin-bottom: 22px; white-space: nowrap;
+    .mega-title {
+      font-family: 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+      font-size: 168px; font-weight: 900; line-height: 1.04;
+      color: #1A120B; letter-spacing: 6px;
+      text-shadow: 0 8px 24px rgba(45, 33, 20, 0.08);
+    }
+    .accent-bar {
+      width: 168px; height: 14px; border-radius: 999px;
+      background: linear-gradient(90deg, #D97706 0%, #B45309 100%);
+      margin: 28px 0 26px;
     }
     .subtitle {
-      font-size: 38px; font-weight: 800; color: #B45309;
-      letter-spacing: 1.5px; margin-bottom: 44px;
+      font-size: 42px; font-weight: 800; color: #7C2D12;
+      letter-spacing: 1.5px; line-height: 1.25;
     }
-    .feature-strip { display: flex; align-items: center; gap: 18px; }
-    .tile {
-      height: 86px; border-radius: 26px; padding: 0 28px;
-      display: flex; align-items: center; justify-content: center; gap: 12px;
-      font-size: 32px; font-weight: 900;
-      box-shadow: 0 14px 28px rgba(45, 33, 20, 0.18), inset 0 2px 3px rgba(255, 255, 255, 0.22);
+
+    /* Oversized macro watch display so internal checklist UI stays razor-clear even at 280px card thumbnail */
+    .macro-watch {
+      position: absolute; right: 54px; top: 58px; width: 496px; height: 684px;
+      border-radius: 98px; padding: 20px;
+      background: linear-gradient(145deg, #3F3F46 0%, #18181B 52%, #09090B 100%);
+      box-shadow: 0 38px 72px rgba(45, 28, 10, 0.34), inset 0 3px 6px rgba(255, 255, 255, 0.24);
+      transform: rotate(-2.5deg); z-index: 3;
     }
-    .tile-paper {
-      background: linear-gradient(180deg, #FBF3E4 0%, #EFE0C4 100%);
-      color: #2D2114; border: 2px solid #D9C096;
+    .macro-screen {
+      width: 100%; height: 100%; border-radius: 80px; overflow: hidden;
+      background: #F6EBD7; padding: 38px 34px;
+      display: flex; flex-direction: column; gap: 22px;
+      box-shadow: inset 0 0 0 2px rgba(45, 33, 20, 0.08);
     }
-    .tile-todo {
-      background: linear-gradient(180deg, #D97706 0%, #B45309 100%);
-      color: #FFFFFF;
+    .scr-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px 14px; border-bottom: 3px solid #DEC8A4;
     }
-    .tile-t9 {
-      background: linear-gradient(180deg, #4F46E5 0%, #3730A3 100%);
-      color: #FFFFFF;
+    .scr-title { font-size: 40px; font-weight: 900; color: #2D2114; }
+    .scr-badge {
+      padding: 8px 18px; border-radius: 16px;
+      background: #B45309; color: #FFFFFF; font-size: 26px; font-weight: 800;
     }
-    .chk-icon {
-      width: 28px; height: 28px; border-radius: 8px;
-      background: #FFFFFF; color: #B45309;
-      font-size: 20px; font-weight: 900;
+    .todo-card {
+      background: #FFF9EE; border: 2.5px solid #DFC9A6; border-radius: 30px;
+      padding: 24px 26px; display: flex; align-items: center; gap: 20px;
+      box-shadow: 0 10px 22px rgba(120, 72, 24, 0.08);
+    }
+    .todo-card.done { background: #EFE2CA; border-color: #D7BF98; }
+    .box {
+      width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 900;
     }
-    .hero-area {
-      position: absolute; right: 72px; top: 20px; width: 426px; height: 855px;
-      transform: scale(0.88) rotate(-2.5deg); transform-origin: center center; z-index: 3;
-      filter: drop-shadow(0 34px 48px rgba(45, 30, 10, 0.34));
+    .box.open { border: 4.5px solid #B45309; background: #FFFFFF; }
+    .box.checked { background: #B45309; color: #FFFFFF; }
+    .todo-txt { font-size: 32px; font-weight: 800; color: #1E150C; white-space: nowrap; }
+    .todo-card.done .todo-txt { color: #785E42; text-decoration: line-through; }
+    .kbd-pill {
+      margin-top: auto; background: #1E1B4B; color: #FFFFFF;
+      border-radius: 28px; padding: 20px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 26px; font-weight: 800; white-space: nowrap;
     }
-    .watch-frame { position: relative; width: 426px; height: 855px; }
-    .watch-frame img.bezel { position: absolute; inset: 0; width: 426px; height: 855px; z-index: 2; }
-    .screen-slot {
-      position: absolute; left: 51px; top: 194px; width: 336px; height: 480px;
-      border-radius: 54px; overflow: hidden; z-index: 3;
-    }
-    .watch-glass {
-      position: absolute; left: 51px; top: 194px; width: 336px; height: 480px;
-      border-radius: 54px; z-index: 4;
-      background: linear-gradient(125deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 38%, transparent 56%);
-    }
-    .float-pill-tag {
-      position: absolute; right: 38px; bottom: 88px; z-index: 5;
-      padding: 14px 26px; border-radius: 24px;
-      background: #18181B; color: #FDE68A; font-size: 30px; font-weight: 900;
-      box-shadow: 0 20px 38px rgba(20, 20, 22, 0.36); transform: rotate(4deg);
-    }
+    .kbd-pill span.hi { color: #FDE68A; }
   </style></head><body>
     <div class="bg"></div>
-    <svg class="bg-svg" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
-      <rect x="692" y="94" width="458" height="612" rx="92" fill="rgba(255,255,255,0.42)" stroke="rgba(255,255,255,0.75)" stroke-width="2" />
-      <circle cx="920" cy="400" r="285" fill="none" stroke="rgba(180,83,9,0.14)" stroke-width="2.5" />
-      <circle cx="150" cy="690" r="185" fill="rgba(180,83,9,0.06)" />
-    </svg>
+    <div class="grid-bg"></div>
 
     <div class="left">
-      <div class="eyebrow">
+      <div class="brand-row">
         <img class="logo" src="${ASSETS.logo}" />
-        <div class="pill">v1.0.0 · 全系列适配</div>
+        <div class="tag-chip">纯离线 · 免费开源</div>
       </div>
-      <div class="title">腕上便签</div>
-      <div class="subtitle">九宫格拼音 · 护眼暖纸待办</div>
-      <div class="feature-strip">
-        <div class="tile tile-todo"><span class="chk-icon">✓</span><span>待办</span></div>
-        <div class="tile tile-t9">拼 · T9</div>
-        <div class="tile tile-paper">护眼暖纸</div>
-      </div>
+      <div class="mega-title">腕上<br/>便签</div>
+      <div class="accent-bar"></div>
+      <div class="subtitle">九宫格拼音 · 护眼待办清单</div>
     </div>
 
-    <div class="float-pill-tag">纯离线 · 免插件</div>
-
-    <div class="hero-area">
-      <div class="watch-frame">
-        <img class="bezel" src="${ASSETS.proWhite}" />
-        <div class="screen-slot">${bandProDetailHtml('sepia')}</div>
-        <div class="watch-glass"></div>
+    <div class="macro-watch">
+      <div class="macro-screen">
+        <div class="scr-head">
+          <div class="scr-title">今日待办</div>
+          <div class="scr-badge">护眼暖纸</div>
+        </div>
+        <div class="todo-card">
+          <div class="box open"></div>
+          <div class="todo-txt">取件码 12-3-408</div>
+        </div>
+        <div class="todo-card">
+          <div class="box open"></div>
+          <div class="todo-txt">下午三点项目会</div>
+        </div>
+        <div class="todo-card done">
+          <div class="box checked">✓</div>
+          <div class="todo-txt">带门禁卡与钥匙</div>
+        </div>
+        <div class="kbd-pill">
+          <span>T9 九宫格</span>
+          <span class="hi">6,763 词库</span>
+        </div>
       </div>
     </div>
   </body></html>`;
