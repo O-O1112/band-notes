@@ -241,51 +241,31 @@ function buildCoverHtml() {
       letter-spacing: 1.5px; line-height: 1.25;
     }
 
-    /* Oversized macro watch display so internal checklist UI stays razor-clear even at 280px card thumbnail */
-    .macro-watch {
-      position: absolute; right: 54px; top: 58px; width: 496px; height: 684px;
-      border-radius: 98px; padding: 20px;
-      background: linear-gradient(145deg, #3F3F46 0%, #18181B 52%, #09090B 100%);
-      box-shadow: 0 38px 72px rgba(45, 28, 10, 0.34), inset 0 3px 6px rgba(255, 255, 255, 0.24);
-      transform: rotate(-2.5deg); z-index: 3;
+    /* Real Band Pro + Real Band 10 hardware bezels with genuine Vela emulator screenshots */
+    .real-devices {
+      position: absolute; right: 26px; top: 20px; width: 600px; height: 760px; z-index: 3;
     }
-    .macro-screen {
-      width: 100%; height: 100%; border-radius: 80px; overflow: hidden;
-      background: #F6EBD7; padding: 38px 34px;
-      display: flex; flex-direction: column; gap: 22px;
-      box-shadow: inset 0 0 0 2px rgba(45, 33, 20, 0.08);
+    .pro-wrap {
+      position: absolute; left: 10px; top: -18px; width: 426px; height: 855px;
+      transform: scale(0.89) rotate(-2deg); transform-origin: center center; z-index: 3;
+      filter: drop-shadow(0 30px 46px rgba(45, 28, 10, 0.30));
     }
-    .scr-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 8px 14px; border-bottom: 3px solid #DEC8A4;
+    .pro-wrap img.bezel { position: absolute; inset: 0; width: 426px; height: 855px; z-index: 2; }
+    .pro-wrap img.shot {
+      position: absolute; left: 51px; top: 194px; width: 336px; height: 480px;
+      border-radius: 54px; object-fit: cover; z-index: 3;
     }
-    .scr-title { font-size: 40px; font-weight: 900; color: #2D2114; }
-    .scr-badge {
-      padding: 8px 18px; border-radius: 16px;
-      background: #B45309; color: #FFFFFF; font-size: 26px; font-weight: 800;
+    .pill-hero {
+      position: absolute; right: 12px; top: 112px; width: 272px; height: 563px;
+      transform: scale(1.02) rotate(3deg); transform-origin: center center; z-index: 4;
+      filter: drop-shadow(0 26px 44px rgba(15, 23, 42, 0.32));
     }
-    .todo-card {
-      background: #FFF9EE; border: 2.5px solid #DFC9A6; border-radius: 30px;
-      padding: 24px 26px; display: flex; align-items: center; gap: 20px;
-      box-shadow: 0 10px 22px rgba(120, 72, 24, 0.08);
+    .pill-hero img.pbg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 1; }
+    .pill-hero img.pshot {
+      position: absolute; left: 30px; top: 22px; width: 212px; height: 520px;
+      border-radius: 104px; object-fit: cover; z-index: 2;
     }
-    .todo-card.done { background: #EFE2CA; border-color: #D7BF98; }
-    .box {
-      width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 28px; font-weight: 900;
-    }
-    .box.open { border: 4.5px solid #B45309; background: #FFFFFF; }
-    .box.checked { background: #B45309; color: #FFFFFF; }
-    .todo-txt { font-size: 32px; font-weight: 800; color: #1E150C; white-space: nowrap; }
-    .todo-card.done .todo-txt { color: #785E42; text-decoration: line-through; }
-    .kbd-pill {
-      margin-top: auto; background: #1E1B4B; color: #FFFFFF;
-      border-radius: 28px; padding: 20px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      font-size: 26px; font-weight: 800; white-space: nowrap;
-    }
-    .kbd-pill span.hi { color: #FDE68A; }
+    .pill-hero img.pfg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 3; pointer-events: none; }
   </style></head><body>
     <div class="bg"></div>
     <div class="grid-bg"></div>
@@ -300,28 +280,15 @@ function buildCoverHtml() {
       <div class="subtitle">九宫格拼音 · 护眼待办清单</div>
     </div>
 
-    <div class="macro-watch">
-      <div class="macro-screen">
-        <div class="scr-head">
-          <div class="scr-title">今日待办</div>
-          <div class="scr-badge">护眼暖纸</div>
-        </div>
-        <div class="todo-card">
-          <div class="box open"></div>
-          <div class="todo-txt">取件码 12-3-408</div>
-        </div>
-        <div class="todo-card">
-          <div class="box open"></div>
-          <div class="todo-txt">下午三点项目会</div>
-        </div>
-        <div class="todo-card done">
-          <div class="box checked">✓</div>
-          <div class="todo-txt">带门禁卡与钥匙</div>
-        </div>
-        <div class="kbd-pill">
-          <span>T9 九宫格</span>
-          <span class="hi">6,763 词库</span>
-        </div>
+    <div class="real-devices">
+      <div class="pro-wrap">
+        <img class="bezel" src="${ASSETS.proWhite}" />
+        <img class="shot" src="${ASSETS.shotProPaperHome}" />
+      </div>
+      <div class="pill-hero">
+        <img class="pbg" src="${ASSETS.pillBg}" />
+        <img class="pshot" src="${ASSETS.shotPillT9}" />
+        <img class="pfg" src="${ASSETS.pillFg}" />
       </div>
     </div>
   </body></html>`;
