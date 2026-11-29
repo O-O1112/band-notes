@@ -1,0 +1,371 @@
+<import name="input-method" src="../../components/InputMethod/InputMethod.ux"></import>
+<template>
+  <stack class="root" style="background-color:{{bgCol}};">
+    <div class="edit-page" style="background-color:{{bgCol}};">
+      <div class="top-spacer"></div>
+
+      <div class="input-card" style="background-color:{{cardCol}};border-color:{{cardBorderCol}};">
+        <div class="input-line-box" style="background-color:{{bgCol}};border-color:{{accentCol}};" @click="toggleField">
+          <text class="field-tag" style="color:{{accentCol}};">{{activeField === 'title' ? '标题' : '正文'}}</text>
+          <text class="input-val" style="color:{{hasActiveText ? textCol : mutedCol}};">{{hasActiveText ? displayValue : (activeField === 'title' ? '输入标题(可留空)' : '输入便签内容...')}}</text>
+        </div>
+
+        <div class="edit-bar">
+          <div class="mini-btn" style="background-color:{{chipBgCol}};" @click="moveCursor(-1)">
+            <text class="mini-txt" style="color:{{textCol}};">‹ 左</text>
+          </div>
+          <div class="mini-btn" style="background-color:{{chipBgCol}};" @click="moveCursor(1)">
+            <text class="mini-txt" style="color:{{textCol}};">右 ›</text>
+          </div>
+          <div class="mini-btn" style="background-color:{{chipBgCol}};" @click="toggleField">
+            <text class="mini-txt" style="color:{{accentCol}};">{{activeField === 'title' ? '切正文' : '切标题'}}</text>
+          </div>
+          <div class="mini-btn" style="background-color:{{dangerBgCol}};" @click="clearCurrent">
+            <text class="mini-txt" style="color:{{dangerTextCol}};">清空</text>
+          </div>
+        </div>
+
+        <div class="quick-bar">
+          <div class="quick-chip" style="background-color:{{chipBgCol}};" @click="cycleCat">
+            <text class="quick-txt" style="color:{{accentCol}};">{{categoryLabel}}</text>
+          </div>
+          <div class="quick-chip" style="background-color:{{chipBgCol}};" @click="insertQuick('- [ ] ')">
+            <text class="quick-txt" style="color:{{chipTextCol}};">+待办</text>
+          </div>
+          <div class="quick-chip" style="background-color:{{pinned ? accentCol : chipBgCol}};" @click="togglePin">
+            <text class="quick-txt" style="color:{{pinned ? accentTextCol : chipTextCol}};">{{pinned ? '已置顶' : '置顶'}}</text>
+          </div>
+          <div class="quick-chip" style="background-color:{{chipBgCol}};" @click="insertQuick('\n')">
+            <text class="quick-txt" style="color:{{chipTextCol}};">换行</text>
+          </div>
+        </div>
+      </div>
+
+      <input-method
+        hide="{{false}}"
+        initial-language="cn"
+        maxlength="5"
+        vibratemode="short"
+        @delete="onDelete"
+        @complete="onComplete"
+      ></input-method>
+    </div>
+
+    <text class="time" style="color:{{subCol}};">{{nowTime}}</text>
+    <text class="title" style="color:{{textCol}};">{{noteId ? '编辑便签' : '新建便签'}}</text>
+    <image class="top-btn-left" src="/common/images/back_rect.png" @click="onCancel"></image>
+    <image class="top-btn-right" src="/common/images/check_rect.png" @click="onSave"></image>
+  </stack>
+</template>
+
+<script>
+import router from '@system.router';
+import vibrator from '@system.vibrator';
+import prompt from '@system.prompt';
+import { CATEGORY_LABELS } from '../../common/notesStore.js';
+import {
+  formatClockNow,
+  applyPaletteToVm,
+  buildCursorPreview,
+  nextEditableCategory,
+  insertTextAtCursor,
+  deleteCharBeforeCursor,
+  getFieldMaxLen,
+} from '../../common/notePages.js';
+
+export default {
+  protected: {
+    noteId: '',
+  },
+
+  private: {
+    nowTime: formatClockNow(),
+    activeField: 'body',
+    titleVal: '',
+    titleCursor: 0,
+    bodyVal: '',
+    bodyCursor: 0,
+    displayValue: '|',
+    hasActiveText: false,
+    category: 'note',
+    categoryLabel: '随记',
+    pinned: false,
+    dirty: false,
+    leaveGuardUntil: 0,
+
+    themeKey: 'dark',
+    themeLabel: '极简黑',
+    bgCol: '#000000',
+    cardCol: '#181a20',
+    cardBorderCol: '#2a2d37',
+    pinCardCol: '#1b2234',
+    pinBorderCol: '#3b82f6',
+    textCol: '#f8fafc',
+    subCol: '#94a3b8',
+    mutedCol: '#64748b',
+    accentCol: '#3b82f6',
+    accentTextCol: '#ffffff',
+    chipBgCol: '#22252e',
+    chipTextCol: '#cbd5e1',
+    chipActiveBgCol: '#2563eb',
+    chipActiveTextCol: '#ffffff',
+    todoOpenCol: '#f8fafc',
+    todoDoneCol: '#64748b',
+    dangerBgCol: '#3b1620',
+    dangerTextCol: '#fda4af',
+  },
+
+  async onInit() {
+    const store = this.$app.$def.getNotesStore();
+    const state = await store.getState();
+    applyPaletteToVm(this, state.prefs.theme);
+
+    if (this.noteId) {
+      const existing = await store.getNoteById(this.noteId);
+      if (existing) {
+        this.titleVal = existing.title || '';
+        this.titleCursor = this.titleVal.length;
+        this.bodyVal = existing.body || '';
+        this.bodyCursor = this.bodyVal.length;
+        this.category = existing.category || 'note';
+        this.categoryLabel = CATEGORY_LABELS[this.category] || '随记';
+        this.pinned = Boolean(existing.pinned);
+      }
+    }
+    this.dirty = false;
+    this.syncPreview();
+  },
+
+  onShow() {
+    this.nowTime = formatClockNow();
+  },
+
+  onBackPress() {
+    if (!this.dirty) return false;
+    const now = Date.now();
+    if (now < this.leaveGuardUntil) {
+      return false;
+    }
+    this.leaveGuardUntil = now + 1800;
+    try {
+      prompt.showToast({ message: '未保存，再滑一次放弃' });
+    } catch (_) {}
+    return true;
+  },
+
+  vibe() {
+    try {
+      vibrator.vibrate({ mode: 'short' });
+    } catch (_) {}
+  },
+
+  syncPreview() {
+    const txt = this.activeField === 'title' ? this.titleVal : this.bodyVal;
+    const cur = this.activeField === 'title' ? this.titleCursor : this.bodyCursor;
+    this.hasActiveText = txt.length > 0;
+    this.displayValue = buildCursorPreview(txt, cur, 22);
+  },
+
+  toggleField() {
+    this.vibe();
+    this.activeField = this.activeField === 'body' ? 'title' : 'body';
+    this.syncPreview();
+  },
+
+  cycleCat() {
+    this.vibe();
+    this.category = nextEditableCategory(this.category);
+    this.categoryLabel = CATEGORY_LABELS[this.category] || '随记';
+    this.dirty = true;
+  },
+
+  togglePin() {
+    this.vibe();
+    this.pinned = !this.pinned;
+    this.dirty = true;
+  },
+
+  moveCursor(delta) {
+    this.vibe();
+    if (this.activeField === 'title') {
+      this.titleCursor = Math.max(0, Math.min(this.titleVal.length, this.titleCursor + delta));
+    } else {
+      this.bodyCursor = Math.max(0, Math.min(this.bodyVal.length, this.bodyCursor + delta));
+    }
+    this.syncPreview();
+  },
+
+  clearCurrent() {
+    this.vibe();
+    if (this.activeField === 'title') {
+      this.titleVal = '';
+      this.titleCursor = 0;
+    } else {
+      this.bodyVal = '';
+      this.bodyCursor = 0;
+    }
+    this.dirty = true;
+    this.syncPreview();
+  },
+
+  insertChunk(chunk) {
+    const maxLen = getFieldMaxLen(this.activeField);
+    if (this.activeField === 'title') {
+      const clean = String(chunk || '').replace(/\r?\n/g, ' ');
+      const res = insertTextAtCursor(this.titleVal, this.titleCursor, clean, maxLen);
+      this.titleVal = res.text;
+      this.titleCursor = res.cursor;
+    } else {
+      const res = insertTextAtCursor(this.bodyVal, this.bodyCursor, chunk, maxLen);
+      this.bodyVal = res.text;
+      this.bodyCursor = res.cursor;
+    }
+    this.dirty = true;
+    this.syncPreview();
+  },
+
+  insertQuick(token) {
+    this.vibe();
+    if (token === '- [ ] ' && this.activeField === 'body' && this.bodyVal && this.bodyCursor > 0 && this.bodyVal[this.bodyCursor - 1] !== '\n') {
+      this.insertChunk('\n- [ ] ');
+      return;
+    }
+    this.insertChunk(token);
+  },
+
+  onDelete() {
+    if (this.activeField === 'title') {
+      const res = deleteCharBeforeCursor(this.titleVal, this.titleCursor);
+      this.titleVal = res.text;
+      this.titleCursor = res.cursor;
+    } else {
+      const res = deleteCharBeforeCursor(this.bodyVal, this.bodyCursor);
+      this.bodyVal = res.text;
+      this.bodyCursor = res.cursor;
+    }
+    this.dirty = true;
+    this.syncPreview();
+  },
+
+  onComplete(evt) {
+    const chunk = (evt && evt.detail && evt.detail.content) || '';
+    if (!chunk) return;
+    this.insertChunk(chunk);
+  },
+
+  onCancel() {
+    this.vibe();
+    router.back();
+  },
+
+  async onSave() {
+    this.vibe();
+    if (!this.bodyVal.trim() && !this.titleVal.trim()) {
+      try {
+        prompt.showToast({ message: '请先输入便签内容' });
+      } catch (_) {}
+      return;
+    }
+    const store = this.$app.$def.getNotesStore();
+    await store.saveNote({
+      id: this.noteId || undefined,
+      title: this.titleVal,
+      body: this.bodyVal,
+      category: this.category,
+      pinned: this.pinned,
+    });
+    this.dirty = false;
+    try {
+      prompt.showToast({ message: '已保存便签' });
+    } catch (_) {}
+    router.back();
+  },
+};
+</script>
+
+<style>
+@import "../../common/app.css";
+
+.edit-page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.top-spacer {
+  width: 1px;
+  height: 78px;
+  flex-shrink: 0;
+}
+
+.input-card {
+  width: 392px;
+  padding: 6px 12px;
+  border-radius: 24px;
+  border: 1.5px solid #2a2d37;
+  flex-direction: column;
+}
+
+.input-line-box {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1.5px solid #3b82f6;
+  flex-direction: row;
+  align-items: center;
+}
+
+.field-tag {
+  font-size: 17px;
+  font-weight: bold;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.input-val {
+  flex: 1;
+  font-size: 20px;
+  font-weight: bold;
+  lines: 1;
+  text-align: left;
+}
+
+.edit-bar {
+  margin-top: 6px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.mini-btn {
+  width: 84px;
+  height: 34px;
+  border-radius: 15px;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-txt {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.quick-bar {
+  margin-top: 5px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.quick-chip {
+  width: 84px;
+  height: 30px;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+}
+
+.quick-txt {
+  font-size: 16px;
+  font-weight: bold;
+}
+</style>

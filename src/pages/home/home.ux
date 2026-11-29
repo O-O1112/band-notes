@@ -1,0 +1,469 @@
+<template>
+  <stack class="root" style="background-color:{{bgCol}};">
+    <scroll class="page-scroll" scroll-y="true">
+      <div class="page-col">
+        <div class="top-spacer"></div>
+
+        <!-- 分类筛选条 -->
+        <scroll class="cat-scroll" scroll-x="true">
+          <div class="cat-row">
+            <div
+              for="{{c in categoryChips}}"
+              class="cat-pill"
+              style="background-color:{{c.bgCol}};"
+              @click="selectCategory(c.key)"
+            >
+              <text class="cat-txt" style="color:{{c.textCol}};">{{c.label}} {{c.count}}</text>
+            </div>
+          </div>
+        </scroll>
+
+        <!-- 便签列表 -->
+        <div if="{{!loading && cards.length === 0}}" class="empty-card" style="background-color:{{cardCol}};border-color:{{cardBorderCol}};">
+          <image class="empty-logo" src="/common/logo.png"></image>
+          <text class="empty-title" style="color:{{textCol}};">腕上便签</text>
+          <text class="empty-sub" style="color:{{subCol}};">离线极简记事 · 支持九宫格与待办</text>
+          <div class="empty-cta" style="background-color:{{accentCol}};" @click="createNote">
+            <text class="empty-cta-txt" style="color:{{accentTextCol}};">+ 新建便签</text>
+          </div>
+        </div>
+
+        <div
+          for="{{n in cards}}"
+          class="note-card"
+          style="background-color:{{n.bgCol}};border-color:{{n.borderCol}};"
+          @click="openDetail(n.id)"
+        >
+          <div class="card-spine" style="background-color:{{n.spineCol}};"></div>
+          <div class="card-main">
+            <div class="card-head">
+              <text if="{{n.pinned}}" class="pin-badge" style="background-color:{{accentCol}};color:{{accentTextCol}};">顶</text>
+              <text class="card-title" style="color:{{textCol}};">{{n.title}}</text>
+            </div>
+            <text class="card-preview" style="color:{{subCol}};">{{n.preview}}</text>
+            <div class="card-foot">
+              <text class="card-tag" style="background-color:{{n.tagBgCol}};color:{{n.tagTextCol}};">{{n.catLabel}}</text>
+              <text class="card-time" style="color:{{mutedCol}};">{{n.timeLabel}}</text>
+            </div>
+          </div>
+        </div>
+
+        <div class="ls-spacer-bottom"></div>
+      </div>
+    </scroll>
+
+    <!-- 顶部栏（纯静态 class + 内联配色） -->
+    <text class="time" style="color:{{subCol}};">{{nowTime}}</text>
+    <text class="title" style="color:{{textCol}};">腕上便签</text>
+    <image class="top-btn-left" src="/common/images/more_rect.png" @click="toggleSettings"></image>
+    <image class="top-btn-right" src="/common/images/add_rect.png" @click="createNote"></image>
+
+    <!-- 设置与可选同步面板 -->
+    <div if="{{showSettings}}" class="sheet-mask" @click="closeSettings">
+      <div class="sheet-card" style="background-color:{{cardCol}};border-color:{{cardBorderCol}};" @click="noop">
+        <text class="sheet-title" style="color:{{textCol}};">外观与同步设置</text>
+
+        <div class="sheet-btn" style="background-color:{{chipBgCol}};" @click="cycleTheme">
+          <text class="sheet-btn-txt" style="color:{{textCol}};">主题：{{themeLabel}}</text>
+        </div>
+
+        <div class="sheet-btn" style="background-color:{{chipBgCol}};" @click="cycleFontSize">
+          <text class="sheet-btn-txt" style="color:{{textCol}};">阅读字号：{{fontSizePx}}px</text>
+        </div>
+
+        <div class="sheet-btn" style="background-color:{{accentCol}};" @click="syncWithPlugin">
+          <text class="sheet-btn-txt" style="color:{{accentTextCol}};">{{syncBusy ? '正在同步...' : '备份到 AstroBox 插件'}}</text>
+        </div>
+
+        <text if="{{syncHint}}" class="sheet-hint" style="color:{{subCol}};">{{syncHint}}</text>
+
+        <div class="sheet-close" style="background-color:{{chipBgCol}};" @click="closeSettings">
+          <text class="sheet-btn-txt" style="color:{{subCol}};">关闭</text>
+        </div>
+      </div>
+    </div>
+  </stack>
+</template>
+
+<script>
+import router from '@system.router';
+import vibrator from '@system.vibrator';
+import prompt from '@system.prompt';
+import {
+  formatClockNow,
+  applyPaletteToVm,
+  buildCategoryChips,
+  buildHomeNoteCards,
+} from '../../common/notePages.js';
+import { nextThemeKey, nextFontSize } from '../../common/themePalette.js';
+
+export default {
+  private: {
+    nowTime: formatClockNow(),
+    loading: true,
+    activeCategory: 'all',
+    showSettings: false,
+    syncBusy: false,
+    syncHint: '可纯离线单机使用；选装同名插件可推送长文',
+
+    themeKey: 'dark',
+    themeLabel: '极简黑',
+    fontSizePx: 26,
+
+    bgCol: '#000000',
+    cardCol: '#181a20',
+    cardBorderCol: '#2a2d37',
+    pinCardCol: '#1b2234',
+    pinBorderCol: '#3b82f6',
+    textCol: '#f8fafc',
+    subCol: '#94a3b8',
+    mutedCol: '#64748b',
+    accentCol: '#3b82f6',
+    accentTextCol: '#ffffff',
+    chipBgCol: '#22252e',
+    chipTextCol: '#cbd5e1',
+    chipActiveBgCol: '#2563eb',
+    chipActiveTextCol: '#ffffff',
+    todoOpenCol: '#f8fafc',
+    todoDoneCol: '#64748b',
+    dangerBgCol: '#3b1620',
+    dangerTextCol: '#fda4af',
+    swatchCol: '#0f172a',
+
+    categoryChips: [],
+    cards: [],
+  },
+
+  onInit() {
+    this._notes = [];
+    this._unsubSync = this.$app.$def.onNotesSynced(() => {
+      this.refreshData();
+    });
+    this.refreshData();
+  },
+
+  onShow() {
+    this.nowTime = formatClockNow();
+    this.refreshData();
+  },
+
+  onDestroy() {
+    if (typeof this._unsubSync === 'function') {
+      this._unsubSync();
+      this._unsubSync = null;
+    }
+  },
+
+  onBackPress() {
+    if (this.showSettings) {
+      this.showSettings = false;
+      return true;
+    }
+    return false;
+  },
+
+  noop() {},
+
+  vibe() {
+    try {
+      vibrator.vibrate({ mode: 'short' });
+    } catch (_) {}
+  },
+
+  async refreshData() {
+    const store = this.$app.$def.getNotesStore();
+    const state = await store.getState();
+    this._notes = state.notes || [];
+    this.fontSizePx = state.prefs.fontSizePx || 26;
+    const palette = applyPaletteToVm(this, state.prefs.theme);
+    this.loading = false;
+    this.rebuildList(palette);
+  },
+
+  rebuildList(palette) {
+    const p = palette || applyPaletteToVm(this, this.themeKey);
+    this.categoryChips = buildCategoryChips(this._notes, this.activeCategory, p);
+    this.cards = buildHomeNoteCards(this._notes, this.activeCategory, p, Date.now());
+  },
+
+  selectCategory(key) {
+    this.vibe();
+    this.activeCategory = key;
+    this.rebuildList();
+  },
+
+  createNote() {
+    this.vibe();
+    router.push({ uri: 'pages/edit', params: { noteId: '' } });
+  },
+
+  openDetail(noteId) {
+    this.vibe();
+    router.push({ uri: 'pages/detail', params: { noteId } });
+  },
+
+  toggleSettings() {
+    this.vibe();
+    this.showSettings = !this.showSettings;
+  },
+
+  closeSettings() {
+    this.showSettings = false;
+  },
+
+  async cycleTheme() {
+    this.vibe();
+    const store = this.$app.$def.getNotesStore();
+    const nextKey = nextThemeKey(this.themeKey);
+    const prefs = await store.updatePrefs({ theme: nextKey });
+    const palette = applyPaletteToVm(this, prefs.theme);
+    this.rebuildList(palette);
+  },
+
+  async cycleFontSize() {
+    this.vibe();
+    const store = this.$app.$def.getNotesStore();
+    const nextSz = nextFontSize(this.fontSizePx);
+    const prefs = await store.updatePrefs({ fontSizePx: nextSz });
+    this.fontSizePx = prefs.fontSizePx;
+  },
+
+  async syncWithPlugin() {
+    if (this.syncBusy) return;
+    this.vibe();
+    this.syncBusy = true;
+    this.syncHint = '正在连接 AstroBox 插件...';
+    try {
+      const res = await this.$app.$def.getSyncClient().pushBackupToHost();
+      const cnt = res && Number.isFinite(res.count) ? res.count : this._notes.length;
+      this.syncHint = `已备份 ${cnt} 条便签到 AstroBox 插件`;
+      try {
+        prompt.showToast({ message: `已备份 ${cnt} 条便签` });
+      } catch (_) {}
+    } catch (err) {
+      this.syncHint = err && err.message ? err.message : '未检测到配套插件（单机功能不受影响）';
+    } finally {
+      this.syncBusy = false;
+    }
+  },
+};
+</script>
+
+<style>
+@import "../../common/app.css";
+
+.page-scroll {
+  width: 100%;
+  height: 100%;
+}
+
+.page-col {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.top-spacer {
+  width: 1px;
+  height: 84px;
+  flex-shrink: 0;
+}
+
+.cat-scroll {
+  width: 316px;
+  height: 40px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+
+.cat-row {
+  height: 38px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.cat-pill {
+  height: 36px;
+  padding: 0 12px;
+  margin-right: 8px;
+  border-radius: 18px;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cat-txt {
+  font-size: 18px;
+  font-weight: bold;
+  lines: 1;
+}
+
+.empty-card {
+  width: 312px;
+  padding: 22px 16px;
+  border-radius: 24px;
+  border: 1.5px solid #2a2d37;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.empty-logo {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 10px;
+}
+
+.empty-title {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.empty-sub {
+  font-size: 17px;
+  margin-top: 6px;
+  text-align: center;
+}
+
+.empty-cta {
+  width: 210px;
+  height: 44px;
+  margin-top: 16px;
+  border-radius: 22px;
+  justify-content: center;
+  align-items: center;
+}
+
+.empty-cta-txt {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.note-card {
+  width: 312px;
+  padding: 12px 14px 12px 10px;
+  margin-bottom: 10px;
+  border-radius: 22px;
+  border: 1.5px solid #2a2d37;
+  flex-direction: row;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.card-spine {
+  width: 5px;
+  border-radius: 3px;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.card-main {
+  flex: 1;
+  flex-direction: column;
+}
+
+.card-head {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+}
+
+.pin-badge {
+  padding: 2px 7px;
+  margin-right: 6px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.card-title {
+  flex: 1;
+  font-size: 22px;
+  font-weight: bold;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.card-preview {
+  width: 100%;
+  font-size: 18px;
+  margin-top: 6px;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+
+.card-foot {
+  width: 100%;
+  margin-top: 8px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-tag {
+  padding: 2px 8px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.card-time {
+  font-size: 15px;
+}
+
+.sheet-mask {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.72);
+  justify-content: center;
+  align-items: center;
+}
+
+.sheet-card {
+  width: 296px;
+  padding: 16px;
+  border-radius: 24px;
+  border: 1.5px solid #2a2d37;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sheet-title {
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+.sheet-btn {
+  width: 260px;
+  height: 46px;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  justify-content: center;
+  align-items: center;
+}
+
+.sheet-close {
+  width: 260px;
+  height: 42px;
+  border-radius: 14px;
+  margin-top: 4px;
+  justify-content: center;
+  align-items: center;
+}
+
+.sheet-btn-txt {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.sheet-hint {
+  width: 256px;
+  font-size: 15px;
+  text-align: center;
+  margin: 4px 0 6px 0;
+}
+</style>

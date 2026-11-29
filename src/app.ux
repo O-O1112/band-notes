@@ -1,0 +1,54 @@
+<script>
+import storage from '@system.storage';
+import interconnect from '@system.interconnect';
+import prompt from '@system.prompt';
+import { createNotesStore } from './common/notesStore.js';
+import { createInterconnectSyncClient } from './common/syncProtocol.js';
+
+let storeInstance = null;
+let syncInstance = null;
+let syncVersion = 0;
+let listeners = [];
+
+export default {
+  onCreate() {
+    this.getSyncClient().ensureStarted();
+  },
+  getNotesStore() {
+    if (!storeInstance) {
+      storeInstance = createNotesStore(storage);
+    }
+    return storeInstance;
+  },
+  getSyncClient() {
+    if (!syncInstance) {
+      const store = this.getNotesStore();
+      syncInstance = createInterconnectSyncClient({
+        interconnectApi: interconnect,
+        store,
+        onSynced: (res) => {
+          syncVersion += 1;
+          listeners.forEach((fn) => {
+            try { fn(res); } catch (_) {}
+          });
+          try {
+            prompt.showToast({ message: `已接收 ${res.syncedCount || 1} 条同步便签` });
+          } catch (_) {}
+        },
+      });
+    }
+    return syncInstance;
+  },
+  getSyncVersion() {
+    return syncVersion;
+  },
+  onNotesSynced(fn) {
+    if (typeof fn === 'function' && !listeners.includes(fn)) {
+      listeners.push(fn);
+    }
+    return () => {
+      listeners = listeners.filter((item) => item !== fn);
+    };
+  },
+};
+</script>

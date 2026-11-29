@@ -1,0 +1,30 @@
+{
+  "package": "io.github.o_o1112.bandnotes",
+  "name": "腕上便签",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minPlatformVersion": 1000,
+  "icon": "/common/logo.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    { "name": "system.router" },
+    { "name": "system.storage" },
+    { "name": "system.interconnect" },
+    { "name": "system.vibrator" },
+    { "name": "system.prompt" }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 432
+  },
+  "router": {
+    "entry": "pages/home",
+    "pages": {
+      "pages/home": { "component": "home" },
+      "pages/detail": { "component": "detail" },
+      "pages/edit": { "component": "edit" }
+    }
+  }
+}

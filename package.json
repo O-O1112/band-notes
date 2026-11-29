@@ -1,0 +1,20 @@
+{
+  "name": "band-notes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "腕上便签 - 小米手环与手表纯离线高对比极简笔记（跑道屏九宫格 T9 + 全系列横滑全键盘 + 可选长文同步插件）",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/build-rpk.cjs --mode build",
+    "build:release": "node scripts/build-rpk.cjs --mode release",
+    "build:all": "node scripts/build-rpk.cjs --mode release --all"
+  },
+  "keywords": [
+    "xiaomi-vela",
+    "quickapp",
+    "notes",
+    "t9-pinyin"
+  ],
+  "author": "O-O1112",
+  "license": "MIT"
+}

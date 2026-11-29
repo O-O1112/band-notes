@@ -1,0 +1,596 @@
+<template>
+  <div class="t9-page" show="{{!hide}}">
+    <div class="t9-panel">
+      <!-- 顶部主控制条：模式按钮 + 候选字条 + 退格 -->
+      <div class="top-bar">
+        <div class="mode-pill" style="background-color:{{modeBg}};" @click="toggleModeMenu">
+          <text class="mode-pill-txt">{{modeLabel}}</text>
+        </div>
+
+        <div class="cand-box">
+          <scroll class="cand-scroll" scroll-x="true">
+            <div if="{{currentState==='cn9'}}" class="cand-row">
+              <text if="{{resultList.length===0}}" class="cand-hint">{{activeSyllable ? activeSyllable : '九宫格拼音'}}</text>
+              <text
+                for="{{item in resultList}}"
+                class="cand-char"
+                @click="commitHanzi(item)"
+              >{{item}}</text>
+            </div>
+            <div if="{{currentState==='en9'}}" class="cand-row">
+              <text if="{{enCandidates.length===0}}" class="cand-hint">{{shiftState==='off' ? '小写点按/连击' : shiftState==='once' ? '首字大写' : '锁定大写'}}</text>
+              <text
+                for="{{item in enCandidates}}"
+                class="cand-en-char"
+                style="background-color:{{item===pendingEnChar ? '#5865f2' : '#32343d'}};"
+                @click="pickEnCandidate(item)"
+              >{{item}}</text>
+            </div>
+            <div if="{{currentState==='num9'}}" class="cand-row">
+              <text class="cand-hint">数字与取件码</text>
+            </div>
+            <div if="{{currentState==='sym9'}}" class="cand-row">
+              <text class="cand-hint">{{symTab==='cn' ? '中文标点' : '英文符号'}}</text>
+            </div>
+          </scroll>
+
+          <div if="{{currentState==='cn9' && allHanzi.length > 0}}" class="cand-more" @click="toggleExpand">
+            <text class="cand-more-txt">+</text>
+          </div>
+        </div>
+
+        <div class="del-btn" @click="onBackspace">
+          <text class="del-txt">删</text>
+        </div>
+      </div>
+
+      <!-- 次级语境条：拼音音节切换 / 英文大小写 / 数字符号快捷 / 标点页签 -->
+      <div class="sub-bar">
+        <scroll if="{{currentState==='cn9'}}" class="sub-scroll" scroll-x="true">
+          <div if="{{syllables.length === 0}}" class="sub-row">
+            <text for="{{p in cnQuickPunct}}" class="sub-chip" @click="emitText(p)">{{p}}</text>
+          </div>
+          <div else class="sub-row">
+            <text
+              for="{{syl in syllables}}"
+              class="sub-chip"
+              style="background-color:{{syl===activeSyllable ? '#5865f2' : '#262830'}};color:{{syl===activeSyllable ? '#ffffff' : '#cbd5e1'}};"
+              @click="selectSyllable(syl)"
+            >{{syl}}</text>
+          </div>
+        </scroll>
+
+        <div if="{{currentState==='en9'}}" class="sub-row-static">
+          <div
+            class="shift-chip"
+            style="background-color:{{shiftState==='off' ? '#262830' : '#5865f2'}};"
+            @click="cycleShift"
+          >
+            <text class="sub-chip-txt">{{shiftState==='off' ? 'aa 小写' : shiftState==='once' ? 'Aa 首大' : 'AA 锁定'}}</text>
+          </div>
+          <text class="sub-chip" @click="commitPendingAndInsert(' ')">空格</text>
+          <text class="sub-chip" @click="commitPendingAndInsert('.')">.</text>
+          <text class="sub-chip" @click="commitPendingAndInsert('-')">-</text>
+        </div>
+
+        <div if="{{currentState==='num9'}}" class="sub-row-static">
+          <text for="{{ch in numExtras}}" class="sub-chip" @click="emitText(ch)">{{ch}}</text>
+        </div>
+
+        <div if="{{currentState==='sym9'}}" class="sub-row-static">
+          <div
+            class="sym-tab"
+            style="background-color:{{symTab==='cn' ? '#5865f2' : '#262830'}};"
+            @click="switchSymTab('cn')"
+          >
+            <text class="sub-chip-txt">中文标点</text>
+          </div>
+          <div
+            class="sym-tab"
+            style="background-color:{{symTab==='en' ? '#5865f2' : '#262830'}};"
+            @click="switchSymTab('en')"
+          >
+            <text class="sub-chip-txt">英文符号</text>
+          </div>
+        </div>
+      </div>
+
+      <!-- 九宫格主键区（拼音 / 英文 / 数字） -->
+      <div if="{{currentState!=='sym9'}}" class="grid-body">
+        <div class="grid-row" for="{{row in gridRows}}">
+          <div
+            for="{{cell in row}}"
+            class="grid-key"
+            style="background-color:{{cell.accent ? '#5865f2' : cell.fn ? '#1f222b' : '#262730'}};border-color:{{cell.accent ? '#7983f5' : '#363844'}};"
+            @click="onGridKeyPress(cell)"
+          >
+            <text class="key-main">{{cell.main}}</text>
+            <text if="{{cell.sub}}" class="key-sub">{{cell.sub}}</text>
+          </div>
+        </div>
+      </div>
+
+      <!-- 九宫格三列竖滑符号区 -->
+      <scroll if="{{currentState==='sym9'}}" class="sym-scroll" scroll-y="true">
+        <div class="sym-wrap">
+          <div class="grid-row" for="{{row in activeSymRows}}">
+            <div for="{{sym in row}}" class="sym-cell" @click="emitText(sym)">
+              <text class="sym-cell-txt">{{sym}}</text>
+            </div>
+          </div>
+        </div>
+      </scroll>
+
+      <!-- 模式弹出条 -->
+      <div if="{{modeMenuVisible}}" class="mode-overlay">
+        <div
+          class="mode-opt"
+          style="background-color:{{currentState==='cn9' ? '#5865f2' : '#262730'}};"
+          @click="goToState('cn9')"
+        >
+          <text class="mode-opt-txt">拼</text>
+        </div>
+        <div
+          class="mode-opt"
+          style="background-color:{{currentState==='en9' ? '#5865f2' : '#262730'}};"
+          @click="goToState('en9')"
+        >
+          <text class="mode-opt-txt">EN</text>
+        </div>
+        <div
+          class="mode-opt"
+          style="background-color:{{currentState==='sym9' ? '#5865f2' : '#262730'}};"
+          @click="goToState('sym9')"
+        >
+          <text class="mode-opt-txt">符</text>
+        </div>
+        <div
+          class="mode-opt"
+          style="background-color:{{currentState==='num9' ? '#5865f2' : '#262730'}};"
+          @click="goToState('num9')"
+        >
+          <text class="mode-opt-txt">123</text>
+        </div>
+      </div>
+
+      <!-- 更多候选汉字浮层（4列竖滑） -->
+      <div if="{{candidateExpanded}}" class="cand-overlay">
+        <list class="cand-list">
+          <list-item type="candRow" class="cand-list-row" for="{{arr in expandedRows}}">
+            <div class="cand-list-cell" for="{{ch in arr}}" @click="commitHanzi(ch)">
+              <text class="cand-list-txt">{{ch}}</text>
+            </div>
+          </list-item>
+        </list>
+        <div class="cand-close" @click="toggleExpand">
+          <text class="cand-close-txt">收起</text>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import vibrator from '@system.vibrator';
+import {
+  CN_QUICK_PUNCT,
+  defaultT9Engine,
+} from './assets/t9Engine.js';
+
+const CN_GRID = [
+  [
+    { id: '1', main: '标点', sub: '，。？' },
+    { id: '2', main: '2', sub: 'ABC' },
+    { id: '3', main: '3', sub: 'DEF' },
+  ],
+  [
+    { id: '4', main: '4', sub: 'GHI' },
+    { id: '5', main: '5', sub: 'JKL' },
+    { id: '6', main: '6', sub: 'MNO' },
+  ],
+  [
+    { id: '7', main: '7', sub: 'PQRS' },
+    { id: '8', main: '8', sub: 'TUV' },
+    { id: '9', main: '9', sub: 'WXYZ' },
+  ],
+  [
+    { id: 'swap_en', main: 'EN', sub: '中/英', fn: true },
+    { id: 'space', main: '空格', sub: '上屏', fn: true },
+    { id: 'enter', main: '换行', sub: '回车', accent: true },
+  ],
+];
+
+const EN_GRID = [
+  [
+    { id: '1', main: '1', sub: '.,?!' },
+    { id: '2', main: '2', sub: 'ABC' },
+    { id: '3', main: '3', sub: 'DEF' },
+  ],
+  [
+    { id: '4', main: '4', sub: 'GHI' },
+    { id: '5', main: '5', sub: 'JKL' },
+    { id: '6', main: '6', sub: 'MNO' },
+  ],
+  [
+    { id: '7', main: '7', sub: 'PQRS' },
+    { id: '8', main: '8', sub: 'TUV' },
+    { id: '9', main: '9', sub: 'WXYZ' },
+  ],
+  [
+    { id: 'swap_cn', main: '拼', sub: '英/中', fn: true },
+    { id: 'space', main: '空格', sub: 'Space', fn: true },
+    { id: 'enter', main: '换行', sub: '回车', accent: true },
+  ],
+];
+
+const NUM_GRID = [
+  [
+    { id: '1', main: '1', sub: '' },
+    { id: '2', main: '2', sub: '' },
+    { id: '3', main: '3', sub: '' },
+  ],
+  [
+    { id: '4', main: '4', sub: '' },
+    { id: '5', main: '5', sub: '' },
+    { id: '6', main: '6', sub: '' },
+  ],
+  [
+    { id: '7', main: '7', sub: '' },
+    { id: '8', main: '8', sub: '' },
+    { id: '9', main: '9', sub: '' },
+  ],
+  [
+    { id: 'swap_cn', main: '拼', sub: '', fn: true },
+    { id: '0', main: '0', sub: '' },
+    { id: 'enter', main: '换行', sub: '', accent: true },
+  ],
+];
+
+const CN_SYM_ROWS = [
+  ['，', '。', '、'],
+  ['？', '！', '：'],
+  ['；', '“', '”'],
+  ['（', '）', '《'],
+  ['》', '【', '】'],
+  ['…', '—', '·'],
+];
+
+const EN_SYM_ROWS = [
+  ['.', ',', '-'],
+  [':', ';', '/'],
+  ['?', '!', '@'],
+  ['(', ')', '#'],
+  ['+', '*', '='],
+  ['[', ']', '_'],
+];
+
+export default {
+  props: {
+    hide: { default: true },
+    maxlength: { default: 4 },
+    vibratemode: { default: '' },
+    initialLanguage: { default: 'cn' },
+  },
+
+  data: {
+    currentState: 'cn9',
+    modeLabel: '拼',
+    modeBg: '#5865f2',
+    modeMenuVisible: false,
+    candidateExpanded: false,
+    shiftState: 'off',
+    symTab: 'cn',
+
+    t9Digits: '',
+    syllables: [],
+    activeSyllable: '',
+    allHanzi: [],
+    resultList: [],
+    expandedRows: [],
+
+    cnQuickPunct: CN_QUICK_PUNCT.slice(0, 6),
+    numExtras: ['-', '.', ':', '/', '#'],
+    gridRows: CN_GRID,
+    activeSymRows: CN_SYM_ROWS,
+
+    enKey: '',
+    enIdx: 0,
+    enCandidates: [],
+    pendingEnChar: '',
+  },
+
+  onInit() {
+    this.enTimer = null;
+    const initMode = this.initialLanguage === 'en' ? 'en9' : 'cn9';
+    this.applyStateMeta(initMode);
+  },
+
+  onDestroy() {
+    this.clearEnTimer();
+  },
+
+  onVibrate() {
+    if (this.vibratemode) {
+      try {
+        vibrator.vibrate({ mode: this.vibratemode });
+      } catch (_) {}
+    }
+  },
+
+  clearEnTimer() {
+    if (this.enTimer) {
+      clearTimeout(this.enTimer);
+      this.enTimer = null;
+    }
+  },
+
+  emitText(text) {
+    if (!text) return;
+    this.$emit('complete', { content: text });
+  },
+
+  applyStateMeta(target) {
+    this.currentState = target;
+    if (target === 'cn9') {
+      this.modeLabel = '拼';
+      this.modeBg = '#5865f2';
+      this.gridRows = CN_GRID;
+    } else if (target === 'en9') {
+      this.modeLabel = 'EN';
+      this.modeBg = '#0284c7';
+      this.gridRows = EN_GRID;
+    } else if (target === 'num9') {
+      this.modeLabel = '123';
+      this.modeBg = '#0d9488';
+      this.gridRows = NUM_GRID;
+    } else {
+      this.modeLabel = '符';
+      this.modeBg = '#d97706';
+    }
+  },
+
+  toggleModeMenu() {
+    this.onVibrate();
+    this.modeMenuVisible = !this.modeMenuVisible;
+    this.candidateExpanded = false;
+  },
+
+  goToState(target) {
+    this.onVibrate();
+    this.modeMenuVisible = false;
+    this.candidateExpanded = false;
+    this.commitPendingEn();
+    this.commitPendingCn(false);
+    this.applyStateMeta(target);
+  },
+
+  switchSymTab(tab) {
+    this.onVibrate();
+    this.symTab = tab;
+    this.activeSymRows = tab === 'en' ? EN_SYM_ROWS : CN_SYM_ROWS;
+  },
+
+  toggleExpand() {
+    this.onVibrate();
+    this.modeMenuVisible = false;
+    if (this.allHanzi.length === 0) return;
+    this.candidateExpanded = !this.candidateExpanded;
+  },
+
+  cycleShift() {
+    this.onVibrate();
+    if (this.shiftState === 'off') this.shiftState = 'once';
+    else if (this.shiftState === 'once') this.shiftState = 'locked';
+    else this.shiftState = 'off';
+    if (this.enKey) {
+      this.refreshEnCandidates();
+    }
+  },
+
+  refreshEnCandidates() {
+    const upper = this.shiftState !== 'off';
+    const chars = defaultT9Engine.getEnCharsForKey(this.enKey, upper);
+    this.enCandidates = chars;
+    this.pendingEnChar = chars[this.enIdx % Math.max(1, chars.length)] || '';
+  },
+
+  commitPendingEn() {
+    this.clearEnTimer();
+    if (!this.pendingEnChar) {
+      this.enKey = '';
+      this.enIdx = 0;
+      this.enCandidates = [];
+      return false;
+    }
+    const ch = this.pendingEnChar;
+    this.enKey = '';
+    this.enIdx = 0;
+    this.enCandidates = [];
+    this.pendingEnChar = '';
+    this.emitText(ch);
+    if (this.shiftState === 'once') {
+      this.shiftState = 'off';
+    }
+    return true;
+  },
+
+  pickEnCandidate(ch) {
+    this.onVibrate();
+    this.clearEnTimer();
+    this.enKey = '';
+    this.enIdx = 0;
+    this.enCandidates = [];
+    this.pendingEnChar = '';
+    this.emitText(ch);
+    if (this.shiftState === 'once') {
+      this.shiftState = 'off';
+    }
+  },
+
+  commitPendingAndInsert(extra) {
+    this.onVibrate();
+    this.commitPendingEn();
+    this.emitText(extra);
+  },
+
+  updateCnMatches() {
+    const res = defaultT9Engine.matchPinyinDigits(this.t9Digits, 8);
+    this.t9Digits = res.digits;
+    this.syllables = res.syllables;
+    this.activeSyllable = res.activeSyllable;
+    this.applyHanziList(res.hanziList);
+  },
+
+  applyHanziList(list) {
+    const arr = Array.isArray(list) ? list : [];
+    this.allHanzi = arr;
+    this.resultList = arr.slice(0, 14);
+    const cols = parseInt(this.maxlength, 10) || 4;
+    const rows = [];
+    let cur = [];
+    for (let i = 0; i < arr.length && i < 64; i += 1) {
+      cur.push(arr[i]);
+      if (cur.length === cols) {
+        rows.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length > 0) rows.push(cur);
+    this.expandedRows = rows;
+  },
+
+  selectSyllable(syl) {
+    this.onVibrate();
+    this.activeSyllable = syl;
+    this.applyHanziList(defaultT9Engine.getHanziForSyllable(syl));
+  },
+
+  commitHanzi(ch) {
+    this.onVibrate();
+    this.t9Digits = '';
+    this.syllables = [];
+    this.activeSyllable = '';
+    this.candidateExpanded = false;
+    this.applyHanziList([]);
+    this.emitText(ch);
+  },
+
+  commitPendingCn(emitRawFallback) {
+    if (!this.t9Digits) return false;
+    if (this.allHanzi.length > 0) {
+      const top = this.allHanzi[0];
+      this.t9Digits = '';
+      this.syllables = [];
+      this.activeSyllable = '';
+      this.candidateExpanded = false;
+      this.applyHanziList([]);
+      this.emitText(top);
+      return true;
+    }
+    if (emitRawFallback && this.activeSyllable) {
+      const syl = this.activeSyllable;
+      this.t9Digits = '';
+      this.syllables = [];
+      this.activeSyllable = '';
+      this.emitText(syl);
+      return true;
+    }
+    this.t9Digits = '';
+    this.syllables = [];
+    this.activeSyllable = '';
+    this.applyHanziList([]);
+    return false;
+  },
+
+  onBackspace() {
+    this.onVibrate();
+    this.modeMenuVisible = false;
+    if (this.currentState === 'cn9' && this.t9Digits.length > 0) {
+      this.t9Digits = this.t9Digits.slice(0, -1);
+      this.updateCnMatches();
+      return;
+    }
+    if (this.currentState === 'en9' && this.pendingEnChar) {
+      this.clearEnTimer();
+      this.enKey = '';
+      this.enIdx = 0;
+      this.enCandidates = [];
+      this.pendingEnChar = '';
+      return;
+    }
+    this.$emit('delete', {});
+  },
+
+  onGridKeyPress(cell) {
+    if (!cell) return;
+    this.onVibrate();
+    this.modeMenuVisible = false;
+    const id = cell.id;
+
+    if (id === 'swap_en') {
+      this.goToState('en9');
+      return;
+    }
+    if (id === 'swap_cn') {
+      this.goToState('cn9');
+      return;
+    }
+    if (id === 'space') {
+      if (this.currentState === 'cn9') {
+        if (!this.commitPendingCn(true)) {
+          this.emitText(' ');
+        }
+      } else if (this.currentState === 'en9') {
+        this.commitPendingEn();
+        this.emitText(' ');
+      } else {
+        this.emitText(' ');
+      }
+      return;
+    }
+    if (id === 'enter') {
+      if (this.currentState === 'cn9') this.commitPendingCn(true);
+      else if (this.currentState === 'en9') this.commitPendingEn();
+      this.emitText('\n');
+      return;
+    }
+
+    if (this.currentState === 'num9') {
+      this.emitText(id);
+      return;
+    }
+
+    if (this.currentState === 'cn9') {
+      if (id === '1') {
+        this.commitPendingCn(true);
+        this.emitText('，');
+        return;
+      }
+      if (this.t9Digits.length >= 6) return;
+      this.t9Digits += id;
+      this.updateCnMatches();
+      return;
+    }
+
+    if (this.currentState === 'en9') {
+      if (this.enKey === id) {
+        this.enIdx += 1;
+      } else {
+        this.commitPendingEn();
+        this.enKey = id;
+        this.enIdx = 0;
+      }
+      this.refreshEnCandidates();
+      this.clearEnTimer();
+      this.enTimer = setTimeout(() => {
+        this.enTimer = null;
+        this.commitPendingEn();
+      }, 900);
+    }
+  },
+};
+</script>
+
+<style>
+@import "./InputMethod.css";
+</style>

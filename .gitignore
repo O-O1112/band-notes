@@ -1,0 +1,8 @@
+node_modules/
+/build/
+/dist/
+.temp_*
+astrobox-plugin/target/
+sign/
+*.log
+docs/store/raw/
