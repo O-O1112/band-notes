@@ -243,11 +243,11 @@ function buildCoverHtml() {
 
     /* Real Band Pro + Real Band 10 hardware bezels with genuine Vela emulator screenshots */
     .real-devices {
-      position: absolute; right: 26px; top: 20px; width: 600px; height: 760px; z-index: 3;
+      position: absolute; right: 16px; top: 14px; width: 610px; height: 772px; z-index: 3;
     }
     .pro-wrap {
-      position: absolute; left: 10px; top: -18px; width: 426px; height: 855px;
-      transform: scale(0.89) rotate(-2deg); transform-origin: center center; z-index: 3;
+      position: absolute; left: 0px; top: -22px; width: 426px; height: 855px;
+      transform: scale(0.88) rotate(-2.5deg); transform-origin: center center; z-index: 3;
       filter: drop-shadow(0 30px 46px rgba(45, 28, 10, 0.30));
     }
     .pro-wrap img.bezel { position: absolute; inset: 0; width: 426px; height: 855px; z-index: 2; }
@@ -256,16 +256,20 @@ function buildCoverHtml() {
       border-radius: 54px; object-fit: cover; z-index: 3;
     }
     .pill-hero {
-      position: absolute; right: 12px; top: 112px; width: 272px; height: 563px;
+      position: absolute; right: 14px; top: 112px; width: 272px; height: 563px;
       transform: scale(1.02) rotate(3deg); transform-origin: center center; z-index: 4;
-      filter: drop-shadow(0 26px 44px rgba(15, 23, 42, 0.32));
+      filter: drop-shadow(0 26px 44px rgba(15, 23, 42, 0.34));
     }
-    .pill-hero img.pbg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 1; }
-    .pill-hero img.pshot {
+    .pill-clip {
+      position: relative; width: 272px; height: 563px;
+      border-radius: 136px; overflow: hidden; background: #000000;
+    }
+    .pill-clip img.pbg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 1; }
+    .pill-clip img.pshot {
       position: absolute; left: 30px; top: 22px; width: 212px; height: 520px;
       border-radius: 104px; object-fit: cover; z-index: 2;
     }
-    .pill-hero img.pfg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 3; pointer-events: none; }
+    .pill-clip img.pfg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 3; pointer-events: none; }
   </style></head><body>
     <div class="bg"></div>
     <div class="grid-bg"></div>
@@ -286,9 +290,11 @@ function buildCoverHtml() {
         <img class="shot" src="${ASSETS.shotProPaperHome}" />
       </div>
       <div class="pill-hero">
-        <img class="pbg" src="${ASSETS.pillBg}" />
-        <img class="pshot" src="${ASSETS.shotPillT9}" />
-        <img class="pfg" src="${ASSETS.pillFg}" />
+        <div class="pill-clip">
+          <img class="pbg" src="${ASSETS.pillBg}" />
+          <img class="pshot" src="${ASSETS.shotPillT9}" />
+          <img class="pfg" src="${ASSETS.pillFg}" />
+        </div>
       </div>
     </div>
   </body></html>`;
@@ -331,6 +337,7 @@ function buildPreview1Html() {
     /* Official xiaomi_band_10 skin: 272x563, display 212x520 @ (30, 22), radius 104 */
     .pill-wrap {
       position: absolute; left: 10px; top: 10px; width: 272px; height: 563px;
+      border-radius: 136px; overflow: hidden;
       transform: scale(1.12); transform-origin: top left;
       filter: drop-shadow(0 26px 46px rgba(15, 23, 42, 0.28));
     }
