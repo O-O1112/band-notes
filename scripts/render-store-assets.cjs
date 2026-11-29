@@ -34,7 +34,7 @@ const ASSETS = {
   logo: toDataUri(path.join(ROOT, 'src', 'common', 'logo.png')),
   proWhite: toDataUri('C:\\Users\\liguo\\.gemini\\antigravity\\scratch\\band-level\\docs\\store\\assets\\band_pro_frame_white.png'),
   proBlack: toDataUri('C:\\Users\\liguo\\.gemini\\antigravity\\scratch\\band-level\\docs\\store\\assets\\band_pro_frame.png'),
-  pillBg: toDataUri(path.join(VELA_SKINS, 'xiaomi_band_10', 'background.png')),
+  pillBg: toDataUri(path.join(OUT_DIR, 'raw', 'xiaomi_band_10_clean_bezel.png')),
   pillFg: toDataUri(path.join(VELA_SKINS, 'xiaomi_band_10', 'foreground.png')),
   sqBg: toDataUri(path.join(VELA_SKINS, 'redmi_watch', 'background.png')),
   sqFg: toDataUri(path.join(VELA_SKINS, 'redmi_watch', 'foreground.png')),
@@ -42,7 +42,7 @@ const ASSETS = {
   roundFg: toDataUri(path.join(VELA_SKINS, 'xiaomi_s4', 'foreground.png')),
   shotPillT9: toDataUri(path.join(EMU_SHOTS, '08_pill_edit_t9_ni.png')),
   shotPillSym: toDataUri(path.join(EMU_SHOTS, '09_pill_edit_sym9_fixed.png')),
-  shotProPaperHome: toDataUri(path.join(EMU_SHOTS, '04_pro_home_paper.png')),
+  shotProPaperHome: toDataUri(path.join(EMU_SHOTS, 'pro_home_showcase.png')),
   shotProEdit: toDataUri(path.join(EMU_SHOTS, '02_pro_edit_clean.png')),
   shotSquareEdit: toDataUri(path.join(EMU_SHOTS, '13_square_detail_dark.png')),
   shotRoundEmpty: toDataUri(path.join(EMU_SHOTS, '14_round_empty_clean.png')),
@@ -241,40 +241,25 @@ function buildCoverHtml() {
       letter-spacing: 1.5px; line-height: 1.25;
     }
 
-    /* Real Band Pro + Real Band 10 hardware bezels with genuine Vela emulator screenshots */
+    /* Single spotless full-scale real Band Pro hardware bezel with genuine clean Vela emulator screenshot */
     .real-devices {
-      position: absolute; right: 16px; top: 14px; width: 610px; height: 772px; z-index: 3;
+      position: absolute; right: 86px; top: 0px; width: 426px; height: 800px; z-index: 3;
     }
     .pro-wrap {
-      position: absolute; left: 0px; top: -22px; width: 426px; height: 855px;
-      transform: scale(0.88) rotate(-2.5deg); transform-origin: center center; z-index: 3;
-      filter: drop-shadow(0 30px 46px rgba(45, 28, 10, 0.30));
+      position: absolute; left: 0px; top: -24px; width: 426px; height: 855px;
+      transform: scale(0.92) rotate(-2deg); transform-origin: center center; z-index: 3;
+      filter: drop-shadow(0 32px 50px rgba(45, 28, 10, 0.30));
     }
     .pro-wrap img.bezel { position: absolute; inset: 0; width: 426px; height: 855px; z-index: 2; }
     .pro-wrap img.shot {
       position: absolute; left: 51px; top: 194px; width: 336px; height: 480px;
       border-radius: 54px; object-fit: cover; z-index: 3;
     }
-    .pill-hero {
-      position: absolute; right: 14px; top: 112px; width: 272px; height: 563px;
-      transform: scale(1.02) rotate(3deg); transform-origin: center center; z-index: 4;
-      filter: drop-shadow(0 26px 44px rgba(15, 23, 42, 0.34));
-    }
-    .pill-clip {
-      position: relative; width: 272px; height: 563px;
-      border-radius: 136px; overflow: hidden; background: #000000;
-    }
-    .pill-clip img.pbg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 1; }
-    .pill-clip img.pshot {
-      position: absolute; left: 30px; top: 22px; width: 212px; height: 520px;
-      border-radius: 104px; object-fit: cover; z-index: 2;
-    }
-    .pill-clip img.pfg { position: absolute; inset: 0; width: 272px; height: 563px; z-index: 3; pointer-events: none; }
   </style></head><body>
     <div class="bg"></div>
     <div class="grid-bg"></div>
 
-    <div class="left">
+    <div class="left" style="width:580px;">
       <div class="brand-row">
         <img class="logo" src="${ASSETS.logo}" />
         <div class="tag-chip">纯离线 · 免费开源</div>
@@ -288,13 +273,6 @@ function buildCoverHtml() {
       <div class="pro-wrap">
         <img class="bezel" src="${ASSETS.proWhite}" />
         <img class="shot" src="${ASSETS.shotProPaperHome}" />
-      </div>
-      <div class="pill-hero">
-        <div class="pill-clip">
-          <img class="pbg" src="${ASSETS.pillBg}" />
-          <img class="pshot" src="${ASSETS.shotPillT9}" />
-          <img class="pfg" src="${ASSETS.pillFg}" />
-        </div>
       </div>
     </div>
   </body></html>`;
@@ -337,7 +315,6 @@ function buildPreview1Html() {
     /* Official xiaomi_band_10 skin: 272x563, display 212x520 @ (30, 22), radius 104 */
     .pill-wrap {
       position: absolute; left: 10px; top: 10px; width: 272px; height: 563px;
-      border-radius: 136px; overflow: hidden;
       transform: scale(1.12); transform-origin: top left;
       filter: drop-shadow(0 26px 46px rgba(15, 23, 42, 0.28));
     }
